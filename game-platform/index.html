@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Runner - Modern Platform Oyunu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD (Heads-Up Display) -->
+        <div id="hud" class="hud">
+            <div class="hud-item">
+                <span class="hud-label">❤️ Can:</span>
+                <span id="healthValue" class="hud-value">3</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">⭐ Skor:</span>
+                <span id="scoreValue" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">💰 Coin:</span>
+                <span id="coinsValue" class="hud-value">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">📍 Bölüm:</span>
+                <span id="levelValue" class="hud-value">1</span>
+            </div>
+        </div>
+
+        <!-- Pause Menüsü -->
+        <div id="pauseMenu" class="menu hidden">
+            <div class="menu-content">
+                <h2>DURAKLAT</h2>
+                <p class="menu-info">Oyun duraklatıldı</p>
+                <button id="resumeBtn" class="menu-btn">Devam Et</button>
+                <button id="restartBtn" class="menu-btn">Baştan Başla</button>
+                <button id="menuBtn" class="menu-btn">Ana Menüye Git</button>
+                <div class="controls-info">
+                    <p><strong>Kontroller:</strong></p>
+                    <p>A/D - Hareket | Space/W - Zıpla | P - Duraklat</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Başlangıç Ekranı -->
+        <div id="startScreen" class="menu">
+            <div class="menu-content">
+                <h1>PIXEL RUNNER</h1>
+                <p class="subtitle">Modern Platform Oyunu</p>
+                <button id="startBtn" class="menu-btn btn-large">Oyuna Başla</button>
+                <div class="controls-info">
+                    <p><strong>Kontroller:</strong></p>
+                    <p>⬅️ / ➡️ - Hareket</p>
+                    <p>🔺 / Boşluk - Zıpla (2x Zıplayabilirsin)</p>
+                    <p>P - Duraklat</p>
+                    <p>✓ Düşmanların üstüne zıplayarak onları yenebilirsin!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Ekranı -->
+        <div id="gameOverScreen" class="menu hidden">
+            <div class="menu-content">
+                <h2>OYUN BİTTİ</h2>
+                <p class="game-over-text">Skor: <span id="finalScore">0</span></p>
+                <p class="game-over-text">Toplanan Coin: <span id="finalCoins">0</span></p>
+                <button id="retryBtn" class="menu-btn">Tekrar Dene</button>
+                <button id="backToMenuBtn" class="menu-btn">Ana Menüye Git</button>
+            </div>
+        </div>
+
+        <!-- Level Complete Ekranı -->
+        <div id="levelCompleteScreen" class="menu hidden">
+            <div class="menu-content">
+                <h2>BÖLÜM TAMAMLANDI! 🎉</h2>
+                <p class="game-over-text">Skor: <span id="levelScore">0</span></p>
+                <p class="game-over-text">Toplanan Coin: <span id="levelCoins">0</span></p>
+                <button id="nextLevelBtn" class="menu-btn">Sonraki Bölüme Git</button>
+                <button id="levelMenuBtn" class="menu-btn">Ana Menüye Git</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
