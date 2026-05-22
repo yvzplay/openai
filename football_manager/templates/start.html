@@ -99,9 +99,9 @@ function selectTeam(teamName, el) {
     const container = document.getElementById('startButtonContainer');
     container.style.display = 'block';
     container.style.cssText = 'display:block!important';
-    const teamName = el.querySelector('.fw-bold').textContent;
+    const displayName = el.querySelector('.fw-bold').textContent;
     document.getElementById('selectedTeamInfo').innerHTML =
-        `<span class="text-success fw-bold fs-5"><i class="bi bi-check-circle-fill me-2"></i>${teamName} seçildi</span>`;
+        `<span class="text-success fw-bold fs-5"><i class="bi bi-check-circle-fill me-2"></i>${displayName} seçildi</span>`;
 }
 
 document.getElementById('startForm').addEventListener('submit', function(e) {
