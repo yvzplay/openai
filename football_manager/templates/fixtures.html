@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Fikstür{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h3 class="fw-bold text-white mb-4"><i class="bi bi-calendar3 text-warning me-2"></i>Fikstür — Sezon {{ state.season }}</h3>
+
+    <div class="row g-3">
+        {% for round_num, matches in fixtures_by_round.items() %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card-dark rounded-3 p-3 h-100 {% if round_num == state.current_round %}current-round{% endif %}">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 {% if round_num == state.current_round %}text-warning{% else %}text-muted{% endif %}">
+                        {{ round_num }}. Hafta
+                    </h6>
+                    {% if round_num == state.current_round %}
+                        <span class="badge bg-warning text-dark">Mevcut</span>
+                    {% elif round_num < state.current_round %}
+                        <span class="badge bg-secondary">Tamamlandı</span>
+                    {% else %}
+                        <span class="badge bg-dark border">Bekliyor</span>
+                    {% endif %}
+                </div>
+                {% for match in matches %}
+                <div class="fixture-row mb-1 p-2 rounded-2" style="background:rgba(255,255,255,{% if match.played %}0.04{% else %}0.02{% endif %});">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center" style="flex:1;">
+                            <span class="team-color-dot-sm me-1" style="background:{{ match.home_team.primary_color }};"></span>
+                            <span class="small {% if match.home_team_id == player_team.id %}fw-bold text-white{% else %}text-muted{% endif %}" style="font-size:0.8rem;">
+                                {{ match.home_team.short_name }}
+                            </span>
+                        </div>
+                        <div class="text-center mx-2" style="min-width:60px;">
+                            {% if match.played %}
+                                {% set ht = match.home_team_id %}
+                                {% set at = match.away_team_id %}
+                                {% set hs = match.home_score %}
+                                {% set as_ = match.away_score %}
+                                {% if (ht == player_team.id and hs > as_) or (at == player_team.id and as_ > hs) %}
+                                    <span class="badge bg-success">{{ hs }}-{{ as_ }}</span>
+                                {% elif (ht == player_team.id and hs < as_) or (at == player_team.id and as_ < hs) %}
+                                    <span class="badge bg-danger">{{ hs }}-{{ as_ }}</span>
+                                {% elif player_team.id in [ht, at] and hs == as_ %}
+                                    <span class="badge bg-warning text-dark">{{ hs }}-{{ as_ }}</span>
+                                {% else %}
+                                    <span class="badge bg-dark border text-muted">{{ hs }}-{{ as_ }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small">vs</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center justify-content-end" style="flex:1;">
+                            <span class="small {% if match.away_team_id == player_team.id %}fw-bold text-white{% else %}text-muted{% endif %}" style="font-size:0.8rem;">
+                                {{ match.away_team.short_name }}
+                            </span>
+                            <span class="team-color-dot-sm ms-1" style="background:{{ match.away_team.primary_color }};"></span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ player.name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <a href="{{ request.referrer or url_for('squad') }}" class="btn btn-outline-secondary btn-sm mb-4">
+        <i class="bi bi-arrow-left me-1"></i>Geri
+    </a>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card-dark rounded-3 p-4 text-center mb-4">
+                <!-- Player Avatar -->
+                <div class="player-avatar mx-auto mb-3" style="background: linear-gradient(135deg, {{ player.team.primary_color if player.team else '#333' }}, {{ player.team.secondary_color if player.team else '#666' }});">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+
+                <h3 class="fw-bold text-white mb-1">{{ player.name }}</h3>
+                <div class="mb-3">
+                    <span class="position-badge pos-{{ player.position }} me-2">{{ player.position }}</span>
+                    <span class="text-muted">{{ player.age }} yaş</span>
+                </div>
+
+                <div class="ovr-big mx-auto mb-3 {% if player.overall >= 80 %}ovr-gold{% elif player.overall >= 70 %}ovr-silver{% else %}ovr-bronze{% endif %}">
+                    {{ player.overall }}
+                </div>
+
+                <div class="text-muted mb-1 small">{{ player.nationality }}</div>
+                {% if player.team %}
+                <div class="small">
+                    <span class="team-color-dot-sm me-1" style="background:{{ player.team.primary_color }};"></span>
+                    <strong>{{ player.team.name }}</strong>
+                </div>
+                {% else %}
+                <div class="badge bg-secondary">Serbest</div>
+                {% endif %}
+
+                <hr class="border-secondary my-3">
+
+                <div class="row text-center g-2">
+                    <div class="col-6">
+                        <div class="small text-muted">Değer</div>
+                        <div class="fw-bold text-success">{{ format_money(player.market_value) }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">Ücret/hf</div>
+                        <div class="fw-bold text-info">{{ format_money(player.salary) }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">Sözleşme</div>
+                        <div class="fw-bold text-white">{{ player.contract_years }} yıl</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="small text-muted">Potansiyel</div>
+                        <div class="fw-bold text-warning">{{ player.potential }}</div>
+                    </div>
+                </div>
+
+                <hr class="border-secondary my-3">
+
+                {% if player.is_injured %}
+                <div class="alert alert-danger py-2 mb-2">
+                    <i class="bi bi-bandaid me-1"></i>Sakatlık — {{ player.injury_weeks }} hafta
+                </div>
+                {% endif %}
+
+                {% if player.team_id == player_team.id %}
+                <div class="mt-2">
+                    <form method="POST" action="{{ url_for('toggle_transfer_list', player_id=player.id) }}">
+                        <button type="submit" class="btn w-100 {% if player.on_transfer_list %}btn-danger{% else %}btn-outline-warning{% endif %}">
+                            {% if player.on_transfer_list %}
+                                <i class="bi bi-x-circle me-1"></i>Listeden Çıkar
+                            {% else %}
+                                <i class="bi bi-tag me-1"></i>Satışa Koy
+                            {% endif %}
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Season Stats -->
+            <div class="card-dark rounded-3 p-4">
+                <h6 class="text-warning mb-3"><i class="bi bi-bar-chart me-2"></i>Sezon İstatistikleri</h6>
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="stat-mini">
+                            <div class="stat-mini-num text-white">{{ player.appearances }}</div>
+                            <div class="stat-mini-label">Maç</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-mini">
+                            <div class="stat-mini-num text-warning">{{ player.goals }}</div>
+                            <div class="stat-mini-label">Gol</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-mini">
+                            <div class="stat-mini-num text-info">{{ player.assists }}</div>
+                            <div class="stat-mini-label">Asist</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-mini">
+                            <div class="stat-mini-num text-warning">{{ player.yellow_cards }}</div>
+                            <div class="stat-mini-label">Sarı Kart</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attributes -->
+        <div class="col-md-8">
+            <div class="card-dark rounded-3 p-4 mb-4">
+                <h5 class="text-warning mb-4"><i class="bi bi-sliders me-2"></i>Oyuncu Özellikleri</h5>
+
+                {% set attributes = [
+                    ('Hız', player.pace, 'bi-lightning-fill', 'text-warning'),
+                    ('Şut', player.shooting, 'bi-bullseye', 'text-danger'),
+                    ('Pas', player.passing, 'bi-arrow-right-circle', 'text-info'),
+                    ('Çalım', player.dribbling, 'bi-shuffle', 'text-success'),
+                    ('Defans', player.defending, 'bi-shield-fill', 'text-primary'),
+                    ('Fizik', player.physical, 'bi-person-fill', 'text-warning'),
+                ] %}
+
+                {% for attr_name, attr_val, icon, color in attributes %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">
+                            <i class="bi {{ icon }} {{ color }} me-2"></i>{{ attr_name }}
+                        </span>
+                        <span class="fw-bold {% if attr_val >= 85 %}text-success{% elif attr_val >= 70 %}text-white{% elif attr_val >= 55 %}text-warning{% else %}text-danger{% endif %}">
+                            {{ attr_val }}
+                        </span>
+                    </div>
+                    <div class="progress" style="height:8px; border-radius:4px;">
+                        <div class="progress-bar {% if attr_val >= 85 %}bg-success{% elif attr_val >= 70 %}bg-info{% elif attr_val >= 55 %}bg-warning{% else %}bg-danger{% endif %}"
+                            style="width:{{ attr_val }}%; border-radius:4px;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <hr class="border-secondary my-4">
+
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="mb-1 d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-heart-pulse me-1"></i>Kondisyon</span>
+                            <span class="{% if player.fitness >= 80 %}text-success{% elif player.fitness >= 50 %}text-warning{% else %}text-danger{% endif %} fw-bold">{{ player.fitness }}%</span>
+                        </div>
+                        <div class="progress" style="height:8px;">
+                            <div class="progress-bar {% if player.fitness >= 80 %}bg-success{% elif player.fitness >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                style="width:{{ player.fitness }}%;"></div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="mb-1 d-flex justify-content-between">
+                            <span class="text-muted"><i class="bi bi-emoji-smile me-1"></i>Moral</span>
+                            <span class="{% if player.morale >= 70 %}text-success{% elif player.morale >= 40 %}text-warning{% else %}text-danger{% endif %} fw-bold">{{ player.morale }}%</span>
+                        </div>
+                        <div class="progress" style="height:8px;">
+                            <div class="progress-bar {% if player.morale >= 70 %}bg-info{% elif player.morale >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                                style="width:{{ player.morale }}%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Radar Chart Placeholder -->
+            <div class="card-dark rounded-3 p-4">
+                <h6 class="text-warning mb-3"><i class="bi bi-graph-up-arrow me-2"></i>Karşılaştırma</h6>
+                <div class="row g-2 text-center">
+                    {% set pos_stats = {
+                        'GK': [('DEF', player.defending), ('FİZ', player.physical), ('HZ', player.pace)],
+                        'CB': [('DEF', player.defending), ('FİZ', player.physical), ('HZ', player.pace)],
+                        'LB': [('DEF', player.defending), ('HZ', player.pace), ('PAS', player.passing)],
+                        'RB': [('DEF', player.defending), ('HZ', player.pace), ('PAS', player.passing)],
+                        'CDM': [('DEF', player.defending), ('PAS', player.passing), ('FİZ', player.physical)],
+                        'CM': [('PAS', player.passing), ('ÇL', player.dribbling), ('DEF', player.defending)],
+                        'CAM': [('PAS', player.passing), ('ÇL', player.dribbling), ('ŞT', player.shooting)],
+                        'LW': [('HZ', player.pace), ('ÇL', player.dribbling), ('ŞT', player.shooting)],
+                        'RW': [('HZ', player.pace), ('ÇL', player.dribbling), ('ŞT', player.shooting)],
+                        'ST': [('ŞT', player.shooting), ('HZ', player.pace), ('FİZ', player.physical)],
+                    } %}
+                    {% set key_stats = pos_stats.get(player.position, [('HZ', player.pace), ('ŞT', player.shooting), ('PAS', player.passing)]) %}
+                    {% for stat_name, stat_val in key_stats %}
+                    <div class="col-4">
+                        <div class="attr-circle mx-auto {% if stat_val >= 80 %}attr-gold{% elif stat_val >= 65 %}attr-silver{% else %}attr-bronze{% endif %}">
+                            <div class="attr-circle-val">{{ stat_val }}</div>
+                            <div class="attr-circle-label">{{ stat_name }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

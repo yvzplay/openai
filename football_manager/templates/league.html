@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Puan Tablosu{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h3 class="fw-bold text-white mb-4"><i class="bi bi-table text-warning me-2"></i>Türkiye Süper Ligi — Puan Tablosu</h3>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card-dark rounded-3 p-4">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle">
+                        <thead class="text-muted">
+                            <tr>
+                                <th>#</th>
+                                <th>Takım</th>
+                                <th class="text-center">O</th>
+                                <th class="text-center">G</th>
+                                <th class="text-center">B</th>
+                                <th class="text-center">M</th>
+                                <th class="text-center">AG</th>
+                                <th class="text-center">YG</th>
+                                <th class="text-center">A</th>
+                                <th class="text-center fw-bold">P</th>
+                                <th>Form</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team in standings %}
+                            <tr class="{% if team.id == player_team.id %}player-team-row{% endif %}">
+                                <td>
+                                    {% if loop.index == 1 %}
+                                        <i class="bi bi-trophy-fill text-warning"></i>
+                                    {% elif loop.index <= 2 %}
+                                        <i class="bi bi-arrow-up text-success"></i>
+                                    {% elif loop.index >= 9 %}
+                                        <i class="bi bi-arrow-down text-danger"></i>
+                                    {% else %}
+                                        <span class="text-muted">{{ loop.index }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="team-color-bar-v me-2" style="background:{{ team.primary_color }};"></div>
+                                        <div>
+                                            <div class="fw-bold {% if team.id == player_team.id %}text-success{% endif %}">
+                                                {{ team.name }}
+                                                {% if team.id == player_team.id %}
+                                                    <i class="bi bi-person-fill text-success ms-1" style="font-size:0.7rem;"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-muted small">{{ team.city }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">{{ team.played }}</td>
+                                <td class="text-center text-success">{{ team.won }}</td>
+                                <td class="text-center text-warning">{{ team.drawn }}</td>
+                                <td class="text-center text-danger">{{ team.lost }}</td>
+                                <td class="text-center">{{ team.goals_for }}</td>
+                                <td class="text-center">{{ team.goals_against }}</td>
+                                <td class="text-center {% if team.goal_difference > 0 %}text-success{% elif team.goal_difference < 0 %}text-danger{% endif %}">
+                                    {% if team.goal_difference > 0 %}+{% endif %}{{ team.goal_difference }}
+                                </td>
+                                <td class="text-center fw-bold fs-5 text-warning">{{ team.points }}</td>
+                                <td>
+                                    {% if team.id in form_data %}
+                                        {% for result in form_data[team.id][-5:] %}
+                                            <span class="form-dot bg-{% if result == 'W' %}success{% elif result == 'D' %}warning{% else %}danger{% endif %}"></span>
+                                        {% endfor %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3 d-flex gap-3 text-muted small flex-wrap">
+                    <span><i class="bi bi-trophy-fill text-warning me-1"></i>Şampiyon</span>
+                    <span><i class="bi bi-arrow-up text-success me-1"></i>Avrupa</span>
+                    <span><i class="bi bi-arrow-down text-danger me-1"></i>Düşme Hattı</span>
+                    <span class="ms-auto"><span class="form-dot bg-success"></span>G <span class="form-dot bg-warning ms-1"></span>B <span class="form-dot bg-danger ms-1"></span>M</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Scorers -->
+        <div class="col-lg-4">
+            <div class="card-dark rounded-3 p-4 mb-4">
+                <h5 class="text-warning mb-3"><i class="bi bi-award-fill me-2"></i>Gol Krallığı</h5>
+                {% for player in top_scorers %}
+                <div class="d-flex align-items-center mb-2 p-2 rounded" style="background:rgba(255,255,255,0.04);">
+                    <div class="me-2 text-warning fw-bold" style="width:20px;">{{ loop.index }}</div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold small">
+                            <a href="{{ url_for('player_detail', player_id=player.id) }}" class="text-white text-decoration-none">
+                                {{ player.name }}
+                            </a>
+                        </div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ player.team.name if player.team else 'Serbest' }}</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-warning text-dark fw-bold">⚽ {{ player.goals }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card-dark rounded-3 p-4">
+                <h5 class="text-warning mb-3"><i class="bi bi-graph-up me-2"></i>En Çok Asist</h5>
+                {% for player in top_assists %}
+                <div class="d-flex align-items-center mb-2 p-2 rounded" style="background:rgba(255,255,255,0.04);">
+                    <div class="me-2 text-warning fw-bold" style="width:20px;">{{ loop.index }}</div>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold small">
+                            <a href="{{ url_for('player_detail', player_id=player.id) }}" class="text-white text-decoration-none">
+                                {{ player.name }}
+                            </a>
+                        </div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ player.team.name if player.team else 'Serbest' }}</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-info text-dark fw-bold">🎯 {{ player.assists }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

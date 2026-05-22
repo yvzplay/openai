@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Türkiye Süper Ligi Yöneticisi - Takım Seç</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0a0a1a 0%, #1a2a1a 50%, #0a0a1a 100%); min-height: 100vh; }
+        .start-title { font-size: 3rem; font-weight: 900; text-shadow: 0 0 30px rgba(0,200,100,0.5); }
+        .team-card { cursor: pointer; transition: all 0.3s; border: 2px solid transparent; background: rgba(255,255,255,0.05); }
+        .team-card:hover { transform: translateY(-5px); border-color: #00c864; box-shadow: 0 10px 30px rgba(0,200,100,0.3); }
+        .team-card.selected { border-color: #00c864; background: rgba(0,200,100,0.15); box-shadow: 0 0 20px rgba(0,200,100,0.4); }
+        .team-color-bar { height: 6px; border-radius: 3px; }
+        .rep-badge { font-size: 0.75rem; }
+        .budget-text { font-size: 0.85rem; color: #00c864; }
+        .start-btn { font-size: 1.2rem; padding: 12px 50px; background: linear-gradient(45deg, #00c864, #00a050); border: none; }
+        .start-btn:hover { background: linear-gradient(45deg, #00a050, #008040); }
+        .subtitle { color: rgba(255,255,255,0.6); }
+        .star-rating { color: #ffd700; }
+    </style>
+</head>
+<body class="text-white">
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <div class="mb-3">
+            <i class="bi bi-trophy-fill text-warning" style="font-size:4rem;"></i>
+        </div>
+        <h1 class="start-title text-white mb-2">SÜPER LİG</h1>
+        <h2 class="start-title" style="color:#00c864; font-size:2rem;">YÖNETİCİSİ</h2>
+        <p class="subtitle mt-3 fs-5">Takımını seç ve şampiyonluğa ulaş!</p>
+    </div>
+
+    <form method="POST" id="startForm">
+        <input type="hidden" name="team_name" id="selectedTeamId" value="">
+
+        <h4 class="text-center mb-4 text-warning"><i class="bi bi-cursor-fill me-2"></i>Takımını Seç</h4>
+
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3 mb-5">
+            {% for team in teams %}
+            <div class="col">
+                <div class="team-card rounded-3 p-3 text-center h-100" onclick="selectTeam('{{ team.name }}', this)">
+                    <div class="team-color-bar mb-3" style="background: linear-gradient(90deg, {{ team.primary_color }}, {{ team.secondary_color }});"></div>
+                    <div class="fw-bold mb-1" style="font-size:0.95rem;">{{ team.name }}</div>
+                    <div class="text-muted small mb-2">{{ team.city }}</div>
+
+                    <div class="star-rating mb-2">
+                        {% for i in range(1, 6) %}
+                            {% if i <= (team.reputation // 20) %}
+                                <i class="bi bi-star-fill"></i>
+                            {% elif i == (team.reputation // 20) + 1 and team.reputation % 20 >= 10 %}
+                                <i class="bi bi-star-half"></i>
+                            {% else %}
+                                <i class="bi bi-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="budget-text">
+                        <i class="bi bi-cash-stack me-1"></i>{{ format_money(team.transfer_budget) }}
+                    </div>
+
+                    <div class="mt-2">
+                        <span class="badge rep-badge" style="background:{{ team.primary_color }}; color:{{ team.secondary_color }};">
+                            İtibar: {{ team.reputation }}
+                        </span>
+                    </div>
+
+                    <div class="mt-2 small text-muted">
+                        <i class="bi bi-building me-1"></i>{{ team.stadium }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="text-center" id="startButtonContainer" style="display:none!important;">
+            <div class="selected-team-info mb-3" id="selectedTeamInfo"></div>
+            <button type="submit" class="btn btn-success start-btn rounded-pill fw-bold">
+                <i class="bi bi-play-fill me-2"></i>OYUNA BAŞLA!
+            </button>
+        </div>
+    </form>
+
+    <div class="text-center mt-4 text-muted small">
+        <i class="bi bi-info-circle me-1"></i>
+        10 takımlı Türkiye Süper Ligi • 18 haftalık lig sezonu • Detaylı transfer sistemi
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function selectTeam(teamName, el) {
+    document.querySelectorAll('.team-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('selectedTeamId').value = teamName;
+    const container = document.getElementById('startButtonContainer');
+    container.style.display = 'block';
+    container.style.cssText = 'display:block!important';
+    const teamName = el.querySelector('.fw-bold').textContent;
+    document.getElementById('selectedTeamInfo').innerHTML =
+        `<span class="text-success fw-bold fs-5"><i class="bi bi-check-circle-fill me-2"></i>${teamName} seçildi</span>`;
+}
+
+document.getElementById('startForm').addEventListener('submit', function(e) {
+    if (!document.getElementById('selectedTeamId').value) {
+        e.preventDefault();
+        alert('Lütfen bir takım seçin!');
+    }
+});
+</script>
+</body>
+</html>

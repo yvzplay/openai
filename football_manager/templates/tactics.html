@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Taktik - {{ player_team.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h3 class="fw-bold text-white mb-4"><i class="bi bi-diagram-3-fill text-warning me-2"></i>Taktik Yönetimi</h3>
+
+    <form method="POST" action="{{ url_for('save_tactics') }}" id="tacticsForm">
+        <div class="row g-4">
+            <!-- Left: Tactic Settings -->
+            <div class="col-lg-4">
+                <div class="card-dark rounded-3 p-4 mb-4">
+                    <h5 class="text-warning mb-4"><i class="bi bi-sliders me-2"></i>Taktik Ayarları</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Diziliş</label>
+                        <select name="formation" class="form-select form-select-dark" id="formationSelect">
+                            {% for f in formations %}
+                            <option value="{{ f }}" {% if tactic.formation == f %}selected{% endif %}>{{ f }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Mentalite</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for m in ['Çok Savunmacı', 'Savunmacı', 'Dengeli', 'Hücumcu', 'Çok Hücumcu'] %}
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="mentality" id="m_{{ loop.index }}" value="{{ m }}"
+                                    {% if tactic.mentality == m %}checked{% endif %}>
+                                <label class="form-check-label small" for="m_{{ loop.index }}">{{ m }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Pressing</label>
+                        <select name="pressing" class="form-select form-select-dark">
+                            {% for p in ['Düşük', 'Orta', 'Yüksek', 'Çok Yüksek'] %}
+                            <option value="{{ p }}" {% if tactic.pressing == p %}selected{% endif %}>{{ p }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Genişlik</label>
+                        <select name="width" class="form-select form-select-dark">
+                            {% for w in ['Dar', 'Normal', 'Geniş'] %}
+                            <option value="{{ w }}" {% if tactic.width == w %}selected{% endif %}>{{ w }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-muted small">Tempo</label>
+                        <select name="tempo" class="form-select form-select-dark">
+                            {% for t in ['Yavaş', 'Normal', 'Hızlı'] %}
+                            <option value="{{ t }}" {% if tactic.tempo == t %}selected{% endif %}>{{ t }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning w-100 fw-bold">
+                        <i class="bi bi-save me-2"></i>Kaydet
+                    </button>
+                </div>
+
+                <!-- Available Players -->
+                <div class="card-dark rounded-3 p-4">
+                    <h6 class="text-warning mb-3"><i class="bi bi-person-lines-fill me-2"></i>Kadro</h6>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        {% for pos_group, pos_players in players_by_position.items() %}
+                            <div class="mb-2">
+                                <div class="text-muted small text-uppercase mb-1">{{ pos_group }}</div>
+                                {% for player in pos_players %}
+                                <div class="player-item mb-1 p-2 rounded draggable" draggable="true"
+                                    data-player-id="{{ player.id }}"
+                                    data-player-name="{{ player.name }}"
+                                    data-player-pos="{{ player.position }}"
+                                    data-player-ovr="{{ player.overall }}"
+                                    id="player_{{ player.id }}"
+                                    {% if player.is_injured %}style="opacity:0.5;"{% endif %}>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="position-badge pos-{{ player.position }} me-1" style="font-size:0.65rem;">{{ player.position }}</span>
+                                            <span class="small {% if player.is_injured %}text-danger{% endif %}">{{ player.name }}</span>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="ovr-badge-sm">{{ player.overall }}</span>
+                                            {% if player.is_injured %}
+                                            <i class="bi bi-bandaid-fill text-danger" title="Sakatlı"></i>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Formation Pitch -->
+            <div class="col-lg-8">
+                <div class="card-dark rounded-3 p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="text-warning mb-0"><i class="bi bi-grid-3x3 me-2"></i>İlk 11</h5>
+                        <button type="button" class="btn btn-outline-info btn-sm" id="autoLineupBtn">
+                            <i class="bi bi-magic me-1"></i>Otomatik Diz
+                        </button>
+                    </div>
+
+                    <!-- Football Pitch -->
+                    <div class="pitch-container">
+                        <div class="pitch" id="pitch">
+                            {% for slot in formation_slots %}
+                            <div class="pitch-slot" data-slot="{{ slot }}" id="slot_{{ slot }}">
+                                <input type="hidden" name="lineup_{{ slot }}" id="input_{{ slot }}"
+                                    value="{{ lineup.get(slot, '') }}">
+                                {% if lineup.get(slot) %}
+                                    {% set pid = lineup[slot]|int %}
+                                    {% if pid in player_map %}
+                                        {% set p = player_map[pid] %}
+                                        <div class="pitch-player filled" data-player-id="{{ p.id }}">
+                                            <div class="pitch-player-ovr">{{ p.overall }}</div>
+                                            <div class="pitch-player-name">{{ p.name.split()[-1] }}</div>
+                                            <div class="pitch-player-pos">{{ p.position }}</div>
+                                            <button type="button" class="pitch-remove-btn" onclick="removeFromSlot('{{ slot }}')">×</button>
+                                        </div>
+                                    {% else %}
+                                        <div class="slot-empty">
+                                            <div class="slot-label">{{ slot }}</div>
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="slot-empty">
+                                        <div class="slot-label">{{ slot }}</div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mt-3 text-center text-muted small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Kadrodan oyuncuyu sürükleyerek sahadaki pozisyona bırakın, veya pozisyona tıklayın.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Player Select Modal -->
+<div class="modal fade" id="playerSelectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning"><i class="bi bi-person-plus me-2"></i>Oyuncu Seç</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalPlayerList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const allPlayers = {{ players_json|safe }};
+const currentLineup = {{ lineup_json|safe }};
+let selectedSlot = null;
+
+// Formation pitch layout
+const formationLayouts = {{ formation_layouts|safe }};
+const currentFormation = '{{ tactic.formation }}';
+
+function getSlotPosition(slot, formation) {
+    const layout = formationLayouts[formation] || formationLayouts['4-3-3'];
+    return layout[slot] || {top: '50%', left: '50%'};
+}
+
+// Apply CSS positions to slots
+function applyFormationLayout() {
+    const formation = document.getElementById('formationSelect').value;
+    const layout = formationLayouts[formation] || {};
+    document.querySelectorAll('.pitch-slot').forEach(el => {
+        const slot = el.dataset.slot;
+        if (layout[slot]) {
+            el.style.top = layout[slot].top;
+            el.style.left = layout[slot].left;
+        }
+    });
+}
+
+document.getElementById('formationSelect').addEventListener('change', function() {
+    // When formation changes, re-layout pitch
+    applyFormationLayout();
+    // Clear lineup
+    document.querySelectorAll('.pitch-slot').forEach(el => {
+        const slot = el.dataset.slot;
+        const input = document.getElementById('input_' + slot);
+        if (input) input.value = '';
+        el.innerHTML = `<div class="slot-empty"><div class="slot-label">${slot}</div></div>`;
+        el.onclick = () => openPlayerModal(slot);
+    });
+});
+
+applyFormationLayout();
+
+// Drag and Drop
+document.querySelectorAll('.draggable').forEach(el => {
+    el.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('playerId', el.dataset.playerId);
+        e.dataTransfer.setData('playerName', el.dataset.playerName);
+        e.dataTransfer.setData('playerOvr', el.dataset.playerOvr);
+        e.dataTransfer.setData('playerPos', el.dataset.playerPos);
+    });
+});
+
+document.querySelectorAll('.pitch-slot').forEach(slot => {
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        const pid = e.dataTransfer.getData('playerId');
+        const name = e.dataTransfer.getData('playerName');
+        const ovr = e.dataTransfer.getData('playerOvr');
+        const pos = e.dataTransfer.getData('playerPos');
+        assignPlayerToSlot(slot.dataset.slot, pid, name, ovr, pos);
+    });
+    slot.addEventListener('click', () => openPlayerModal(slot.dataset.slot));
+});
+
+function assignPlayerToSlot(slotId, pid, name, ovr, pos) {
+    const slotEl = document.getElementById('slot_' + slotId);
+    const inputEl = document.getElementById('input_' + slotId);
+    if (!slotEl || !inputEl) return;
+
+    inputEl.value = pid;
+    const lastName = name.split(' ').pop();
+    slotEl.innerHTML = `
+        <input type="hidden" name="lineup_${slotId}" id="input_${slotId}" value="${pid}">
+        <div class="pitch-player filled" data-player-id="${pid}">
+            <div class="pitch-player-ovr">${ovr}</div>
+            <div class="pitch-player-name">${lastName}</div>
+            <div class="pitch-player-pos">${pos}</div>
+            <button type="button" class="pitch-remove-btn" onclick="removeFromSlot('${slotId}')">×</button>
+        </div>`;
+    slotEl.onclick = null;
+}
+
+function removeFromSlot(slotId) {
+    const slotEl = document.getElementById('slot_' + slotId);
+    slotEl.innerHTML = `<input type="hidden" name="lineup_${slotId}" id="input_${slotId}" value=""><div class="slot-empty"><div class="slot-label">${slotId}</div></div>`;
+    slotEl.onclick = () => openPlayerModal(slotId);
+    event.stopPropagation();
+}
+
+function openPlayerModal(slotId) {
+    selectedSlot = slotId;
+    const list = document.getElementById('modalPlayerList');
+    list.innerHTML = '';
+    allPlayers.forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'player-item mb-1 p-2 rounded d-flex justify-content-between align-items-center';
+        el.style.cursor = 'pointer';
+        if (p.is_injured) el.style.opacity = '0.5';
+        el.innerHTML = `
+            <div>
+                <span class="position-badge pos-${p.position} me-2" style="font-size:0.7rem;">${p.position}</span>
+                <strong>${p.name}</strong>
+                <span class="text-muted ms-2 small">${p.nationality} • ${p.age}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="ovr-badge-sm">${p.overall}</span>
+                ${p.is_injured ? '<i class="bi bi-bandaid-fill text-danger"></i>' : ''}
+            </div>`;
+        el.addEventListener('click', () => {
+            if (!p.is_injured) {
+                assignPlayerToSlot(selectedSlot, p.id, p.name, p.overall, p.position);
+                bootstrap.Modal.getInstance(document.getElementById('playerSelectModal')).hide();
+            }
+        });
+        list.appendChild(el);
+    });
+    new bootstrap.Modal(document.getElementById('playerSelectModal')).show();
+}
+
+// Auto lineup
+document.getElementById('autoLineupBtn').addEventListener('click', function() {
+    fetch('/tactics/auto-lineup')
+        .then(r => r.json())
+        .then(data => {
+            if (data.lineup) {
+                Object.entries(data.lineup).forEach(([slot, pid]) => {
+                    if (pid) {
+                        const p = allPlayers.find(x => x.id == pid);
+                        if (p) assignPlayerToSlot(slot, p.id, p.name, p.overall, p.position);
+                    }
+                });
+            }
+        });
+});
+</script>
+{% endblock %}

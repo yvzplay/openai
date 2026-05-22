@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Kadro - {{ player_team.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-white mb-1"><i class="bi bi-people-fill text-warning me-2"></i>Kadro Yönetimi</h3>
+            <p class="text-muted mb-0">{{ player_team.name }} • {{ players|length }} Oyuncu</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('tactics') }}" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-diagram-3 me-1"></i>Taktik Kur
+            </a>
+        </div>
+    </div>
+
+    <!-- Position Filter -->
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-warning filter-btn active" data-pos="all">Tümü</button>
+        <button class="btn btn-sm btn-outline-secondary filter-btn" data-pos="GK">Kaleci</button>
+        <button class="btn btn-sm btn-outline-secondary filter-btn" data-pos="DEF">Defans</button>
+        <button class="btn btn-sm btn-outline-secondary filter-btn" data-pos="MID">Orta Saha</button>
+        <button class="btn btn-sm btn-outline-secondary filter-btn" data-pos="ATT">Hücum</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle" id="squadTable">
+            <thead class="text-muted small">
+                <tr>
+                    <th>Oyuncu</th>
+                    <th>Mevki</th>
+                    <th>Yaş</th>
+                    <th>Ülke</th>
+                    <th class="text-center" title="Hız">HZ</th>
+                    <th class="text-center" title="Şut">ŞT</th>
+                    <th class="text-center" title="Pas">PS</th>
+                    <th class="text-center" title="Çalım">ÇL</th>
+                    <th class="text-center" title="Defans">DF</th>
+                    <th class="text-center" title="Fizik">FZ</th>
+                    <th class="text-center">OVR</th>
+                    <th class="text-center">Kondis.</th>
+                    <th class="text-center">Moral</th>
+                    <th class="text-center">Durum</th>
+                    <th>Değer</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for player in players|sort(attribute='overall', reverse=True) %}
+                <tr class="player-row {% if player.is_injured %}table-danger{% endif %}"
+                    data-pos="{{ player.position }}"
+                    data-posgroup="{% if player.position == 'GK' %}GK{% elif player.position in ['CB','LB','RB'] %}DEF{% elif player.position in ['CDM','CM','CAM'] %}MID{% else %}ATT{% endif %}">
+                    <td>
+                        <a href="{{ url_for('player_detail', player_id=player.id) }}" class="text-decoration-none text-white fw-bold">
+                            {{ player.name }}
+                        </a>
+                        {% if player.on_transfer_list %}
+                            <span class="badge bg-danger ms-1 small">Satılık</span>
+                        {% endif %}
+                        <div class="small text-muted">{{ player.goals }}G {{ player.assists }}A • {{ player.appearances }} maç</div>
+                    </td>
+                    <td><span class="position-badge pos-{{ player.position }}">{{ player.position }}</span></td>
+                    <td class="text-muted">{{ player.age }}</td>
+                    <td class="text-muted small">{{ player.nationality }}</td>
+                    <td class="text-center"><span class="attr-val {% if player.pace >= 80 %}text-success{% elif player.pace >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.pace }}</span></td>
+                    <td class="text-center"><span class="attr-val {% if player.shooting >= 80 %}text-success{% elif player.shooting >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.shooting }}</span></td>
+                    <td class="text-center"><span class="attr-val {% if player.passing >= 80 %}text-success{% elif player.passing >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.passing }}</span></td>
+                    <td class="text-center"><span class="attr-val {% if player.dribbling >= 80 %}text-success{% elif player.dribbling >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.dribbling }}</span></td>
+                    <td class="text-center"><span class="attr-val {% if player.defending >= 80 %}text-success{% elif player.defending >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.defending }}</span></td>
+                    <td class="text-center"><span class="attr-val {% if player.physical >= 80 %}text-success{% elif player.physical >= 65 %}text-white{% else %}text-muted{% endif %}">{{ player.physical }}</span></td>
+                    <td class="text-center">
+                        <span class="ovr-badge {% if player.overall >= 80 %}ovr-gold{% elif player.overall >= 70 %}ovr-silver{% else %}ovr-bronze{% endif %}">
+                            {{ player.overall }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <div class="progress" style="height:6px; width:60px; margin:auto;">
+                            <div class="progress-bar {% if player.fitness >= 80 %}bg-success{% elif player.fitness >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                style="width:{{ player.fitness }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ player.fitness }}%</small>
+                    </td>
+                    <td class="text-center">
+                        <div class="progress" style="height:6px; width:60px; margin:auto;">
+                            <div class="progress-bar {% if player.morale >= 70 %}bg-info{% elif player.morale >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                                style="width:{{ player.morale }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ player.morale }}%</small>
+                    </td>
+                    <td class="text-center">
+                        {% if player.is_injured %}
+                            <span class="badge bg-danger"><i class="bi bi-bandaid me-1"></i>Sakatlık ({{ player.injury_weeks }}hf)</span>
+                        {% else %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Hazır</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-success fw-bold">{{ format_money(player.market_value) }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('toggle_transfer_list', player_id=player.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm {% if player.on_transfer_list %}btn-danger{% else %}btn-outline-warning{% endif %} btn-xs">
+                                {% if player.on_transfer_list %}
+                                    <i class="bi bi-x-circle me-1"></i>Listeden Çıkar
+                                {% else %}
+                                    <i class="bi bi-tag me-1"></i>Satışa Koy
+                                {% endif %}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'btn-warning'));
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.add('btn-outline-secondary'));
+        this.classList.add('active', 'btn-warning');
+        this.classList.remove('btn-outline-secondary');
+
+        const pos = this.dataset.pos;
+        document.querySelectorAll('.player-row').forEach(row => {
+            if (pos === 'all') {
+                row.style.display = '';
+            } else if (pos === 'GK' || pos === 'DEF' || pos === 'MID' || pos === 'ATT') {
+                row.style.display = row.dataset.posgroup === pos ? '' : 'none';
+            } else {
+                row.style.display = row.dataset.pos === pos ? '' : 'none';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
