@@ -1,8 +1,10 @@
 import json
 import random
+import time
 from datetime import datetime
+from io import StringIO
 
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, Response
 
 from models import (
     db, Team, Player, Tactic, Match, GameState, Transfer, calculate_overall
@@ -13,6 +15,7 @@ from game_engine import (
     recover_fitness, maybe_injure_players, get_best_lineup,
     get_formation_positions, get_formation_layout, FORMATION_POSITIONS, FORMATION_LAYOUTS,
 )
+from match_engine import MatchSimulator
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'sl-manager-2024-secret'
@@ -705,6 +708,130 @@ def _cpu_transfer_activity(all_players, all_teams, state):
             sorted_p = sorted(players, key=lambda p: p.overall)
             for p in sorted_p[:2]:
                 p.on_transfer_list = True
+
+
+@app.route('/match/stream/<int:match_id>')
+def stream_match(match_id):
+    """Server-Sent Events endpoint: stream match minute-by-minute."""
+    match = Match.query.get_or_404(match_id)
+    home_team = Team.query.get(match.home_team_id)
+    away_team = Team.query.get(match.away_team_id)
+
+    all_players = Player.query.all()
+    home_tactic = Tactic.query.filter_by(team_id=home_team.id).first()
+    away_tactic = Tactic.query.filter_by(team_id=away_team.id).first()
+
+    # Get lineups
+    try:
+        home_lineup = json.loads(home_tactic.lineup_json) if home_tactic else {}
+    except Exception:
+        home_lineup = {}
+    try:
+        away_lineup = json.loads(away_tactic.lineup_json) if away_tactic else {}
+    except Exception:
+        away_lineup = {}
+
+    # If lineups are empty, generate them
+    if not home_lineup:
+        home_lineup = get_best_lineup(home_team.id, '4-3-3', all_players)
+    if not away_lineup:
+        away_lineup = get_best_lineup(away_team.id, '4-3-3', all_players)
+
+    simulator = MatchSimulator(
+        match_id=match.id,
+        home_team_obj=home_team,
+        away_team_obj=away_team,
+        home_tactic=home_tactic,
+        away_tactic=away_tactic,
+        all_players=all_players,
+        home_lineup={k: int(v) for k, v in home_lineup.items() if v},
+        away_lineup={k: int(v) for k, v in away_lineup.items() if v},
+        formation_layouts=FORMATION_LAYOUTS,
+    )
+
+    def generate():
+        state = simulator.get_initial_state()
+        yield f"data: {json.dumps(state.to_dict())}\n\n"
+
+        while state.current_minute < 90:
+            state = simulator.simulate_minute(state)
+            yield f"data: {json.dumps(state.to_dict())}\n\n"
+            time.sleep(0.2)  # ~5 FPS for smooth animation
+
+        # Finished state
+        state.match_status = 'finished'
+        yield f"data: {json.dumps(state.to_dict())}\n\n"
+
+        # Persist match result
+        match.home_score = state.home_score
+        match.away_score = state.away_score
+        match.played = True
+
+        # Generate event list for storage
+        all_events = []
+        for event in state.new_events:
+            all_events.append({
+                'type': event.event_type,
+                'minute': event.minute,
+                'team': event.team,
+                'team_name': event.team_name,
+                'player': event.player_name,
+                'player_id': event.player_id,
+            })
+        match.events_json = json.dumps(all_events)
+
+        # Update team stats
+        home_team.played += 1
+        away_team.played += 1
+        home_team.goals_for += state.home_score
+        home_team.goals_against += state.away_score
+        away_team.goals_for += state.away_score
+        away_team.goals_against += state.home_score
+
+        if state.home_score > state.away_score:
+            home_team.won += 1
+            home_team.points += 3
+            away_team.lost += 1
+            home_result, away_result = 'win', 'loss'
+        elif state.home_score < state.away_score:
+            away_team.won += 1
+            away_team.points += 3
+            home_team.lost += 1
+            home_result, away_result = 'loss', 'win'
+        else:
+            home_team.drawn += 1
+            home_team.points += 1
+            away_team.drawn += 1
+            away_team.points += 1
+            home_result = away_result = 'draw'
+
+        # Update player fitness/morale
+        update_fitness_morale(match.home_team_id, all_players, home_result)
+        update_fitness_morale(match.away_team_id, all_players, away_result)
+        maybe_injure_players(match.home_team_id, all_players)
+        maybe_injure_players(match.away_team_id, all_players)
+
+        db.session.commit()
+
+    response = Response(generate(), mimetype='text/event-stream')
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['X-Accel-Buffering'] = 'no'
+    return response
+
+
+@app.route('/match/watch/<int:match_id>')
+def watch_match_live(match_id):
+    """Live match viewer page."""
+    state = get_state()
+    player_team = get_player_team()
+    match = Match.query.get_or_404(match_id)
+
+    return render_template(
+        'match_viewer.html',
+        state=state,
+        player_team=player_team,
+        match=match,
+    )
 
 
 @app.route('/match/result/<int:match_id>')

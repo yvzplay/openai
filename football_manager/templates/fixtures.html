@@ -22,7 +22,7 @@
                     {% endif %}
                 </div>
                 {% for match in matches %}
-                <div class="fixture-row mb-1 p-2 rounded-2" style="background:rgba(255,255,255,{% if match.played %}0.04{% else %}0.02{% endif %});">
+                <div class="fixture-row mb-2 p-2 rounded-2" style="background:rgba(255,255,255,{% if match.played %}0.04{% else %}0.02{% endif %});">
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center" style="flex:1;">
                             <span class="team-color-dot-sm me-1" style="background:{{ match.home_team.primary_color }};"></span>
@@ -54,6 +54,17 @@
                                 {{ match.away_team.short_name }}
                             </span>
                             <span class="team-color-dot-sm ms-1" style="background:{{ match.away_team.primary_color }};"></span>
+                        </div>
+                        <div class="ms-2">
+                            {% if match.played %}
+                                <a href="{{ url_for('match_result', match_id=match.id) }}" class="btn btn-sm btn-outline-success">
+                                    Sonuç
+                                </a>
+                            {% elif round_num == state.current_round and (match.home_team_id == player_team.id or match.away_team_id == player_team.id) %}
+                                <a href="{{ url_for('watch_match_live', match_id=match.id) }}" class="btn btn-sm btn-warning">
+                                    📺 Canlı İzle
+                                </a>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

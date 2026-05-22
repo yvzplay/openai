@@ -102,12 +102,17 @@
                 </div>
                 {% endif %}
 
-                <form method="POST" action="{{ url_for('play_match') }}" id="playMatchForm">
-                    <button type="submit" class="btn btn-success w-100 btn-lg fw-bold play-btn" id="playBtn">
-                        <i class="bi bi-play-circle-fill me-2"></i>MAÇI OYNA
-                        <span class="spinner-border spinner-border-sm ms-2 d-none" id="playSpinner"></span>
-                    </button>
-                </form>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('watch_match_live', match_id=next_match.id) }}" class="btn btn-warning btn-lg fw-bold">
+                        <i class="bi bi-play-circle-fill me-2"></i>MAÇI CANLI İZLE
+                    </a>
+                    <form method="POST" action="{{ url_for('play_match') }}" id="playMatchForm" class="d-grid">
+                        <button type="submit" class="btn btn-outline-success btn-sm fw-bold play-btn" id="playBtn">
+                            <i class="bi bi-skip-forward-circle-fill me-1"></i>Hızlı Simüle
+                            <span class="spinner-border spinner-border-sm ms-1 d-none" id="playSpinner"></span>
+                        </button>
+                    </form>
+                </div>
             </div>
             {% else %}
             <div class="card-dark rounded-3 p-4 mb-4 text-center">
